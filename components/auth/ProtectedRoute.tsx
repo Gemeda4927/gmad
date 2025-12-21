@@ -1,85 +1,74 @@
-// components/auth/ProtectedRoute.tsx
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { authStore } from "@/store";
+import {
+  ReactNode,
+  useState,
+  useEffect,
+} from "react";
+import { useAuth } from "@/hooks/useAuth";
+import LoginModal from "@/components/model/LoginModal"; 
+import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
-  children: React.ReactNode;
-  requiredRole?:
-    | "user"
-    | "admin"
-    | "superadmin"
-    | "organizer";
+  children: ReactNode;
+  allowedRoles?: string[];
 }
 
 export default function ProtectedRoute({
   children,
-  requiredRole,
+  allowedRoles,
 }: ProtectedRouteProps) {
-  const router = useRouter();
-  const [isAuthenticated, setIsAuthenticated] =
+  const { user, isAuthenticated, isLoading } =
+    useAuth();
+  const [showLogin, setShowLogin] =
     useState(false);
-  const [isLoading, setIsLoading] =
-    useState(true);
 
   useEffect(() => {
-    const checkAuth = () => {
-      const user = authStore.getState().user;
-      const token = authStore.getState().token;
+    if (!isLoading && !isAuthenticated) {
+      setShowLogin(true); 
+    }
 
-      // If no token or user, redirect to login
-      if (!token || !user) {
-        router.push("/login");
-        return;
-      }
-
-      // Check role if required
-      if (
-        requiredRole &&
-        user.role !== requiredRole
-      ) {
-        // Redirect based on role
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      allowedRoles &&
+      user?.role
+    ) {
+      if (!allowedRoles.includes(user.role)) {
+        
         switch (user.role) {
           case "admin":
           case "superadmin":
-            router.push("/admin");
+            window.location.href =
+              "/dashboard/admin";
             break;
           default:
-            router.push("/dashboard");
+            window.location.href = "/dashboard";
         }
-        return;
       }
-
-      // All checks passed
-      setIsAuthenticated(true);
-      setIsLoading(false);
-    };
-
-    // Check auth immediately
-    checkAuth();
-
-    // Also subscribe to store changes
-    const unsubscribe = authStore.subscribe(
-      (state) => {
-        checkAuth();
-      }
-    );
-
-    return () => unsubscribe();
-  }, [router, requiredRole]);
+    }
+  }, [
+    isAuthenticated,
+    isLoading,
+    user,
+    allowedRoles,
+  ]);
 
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
       </div>
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
+  if (!isAuthenticated && showLogin) {
+    return (
+      <LoginModal
+        isOpen={showLogin}
+        onClose={() => setShowLogin(false)}
+      />
+    );
   }
 
   return <>{children}</>;

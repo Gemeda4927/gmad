@@ -1,5 +1,7 @@
 // types/auth.ts
+
 export interface User {
+  id: string | number
   _id: string
   name: string
   email: string
