@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import {
   X,
   Mail,
@@ -13,82 +14,28 @@ import {
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onLogin: (email: string, name?: string) => void;
 }
 
 export default function LoginModal({
   isOpen,
   onClose,
-  onLogin,
 }: LoginModalProps) {
+  const { login, isLoggingIn, loginError } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
-  const [showPassword, setShowPassword] =
-    useState(false);
-  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
-  const [errors, setErrors] = useState<
-    Record<string, string>
-  >({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [localError, setLocalError] = useState<string>(""); // For displaying login errors
 
   if (!isOpen) return null;
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.email)
-      newErrors.email = "Email is required";
-    else if (!/\S+@\S+\.\S+/.test(formData.email))
-      newErrors.email = "Email is invalid";
-
-    if (!formData.password)
-      newErrors.password = "Password is required";
-    else if (formData.password.length < 6)
-      newErrors.password =
-        "Password must be at least 6 characters";
-
-    if (!isLogin) {
-      if (!formData.name)
-        newErrors.name = "Name is required";
-      if (!formData.confirmPassword)
-        newErrors.confirmPassword =
-          "Please confirm your password";
-      else if (
-        formData.password !==
-        formData.confirmPassword
-      )
-        newErrors.confirmPassword =
-          "Passwords do not match";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (
-    e: React.FormEvent
-  ) => {
-    e.preventDefault();
-    if (!validateForm()) return;
-
-    setLoading(true);
-    await new Promise((resolve) =>
-      setTimeout(resolve, 1500)
-    );
-
-    onLogin(
-      formData.email,
-      isLogin ? undefined : formData.name
-    );
-    setLoading(false);
-    resetForm();
-  };
-
   const resetForm = () => {
+    console.log("Resetting form...");
     setFormData({
       name: "",
       email: "",
@@ -96,12 +43,12 @@ export default function LoginModal({
       confirmPassword: "",
     });
     setErrors({});
+    setLocalError("");
   };
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    console.log(`Input changed: ${name} = ${value}`);
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -111,6 +58,54 @@ export default function LoginModal({
         ...prev,
         [name]: "",
       }));
+    if (localError) setLocalError(""); // Clear error when user types
+  };
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    console.log("Validating form...");
+
+    if (!formData.email) newErrors.email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(formData.email))
+      newErrors.email = "Email is invalid";
+
+    if (!formData.password) newErrors.password = "Password is required";
+    else if (formData.password.length < 6)
+      newErrors.password = "Password must be at least 6 characters";
+
+    setErrors(newErrors);
+    console.log("Validation errors:", newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Form submitted:", formData);
+
+    if (!validateForm()) return;
+
+    console.log("Calling login mutation...");
+    login(
+      {
+        email: formData.email,
+        password: formData.password,
+      },
+      {
+        onSuccess: () => {
+          console.log("Login successful!");
+          onClose();
+          resetForm();
+        },
+        onError: (error) => {
+          console.error("Login failed:", error);
+          setLocalError(
+            typeof error === "string"
+              ? error
+              : (error as any)?.message || "Login failed. Try again!"
+          );
+        },
+      }
+    );
   };
 
   return (
@@ -162,38 +157,7 @@ export default function LoginModal({
         </div>
 
         {/* Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="p-6 space-y-5"
-        >
-          {!isLogin && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  placeholder="Your full name"
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-colors outline-none ${
-                    errors.name
-                      ? "border-red-400"
-                      : "border-white/40 bg-white/20"
-                  }`}
-                />
-              </div>
-              {errors.name && (
-                <p className="mt-1 text-sm text-red-500">
-                  {errors.name}
-                </p>
-              )}
-            </div>
-          )}
-
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
               Email
@@ -227,11 +191,7 @@ export default function LoginModal({
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
               <input
-                type={
-                  showPassword
-                    ? "text"
-                    : "password"
-                }
+                type={showPassword ? "text" : "password"}
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
@@ -244,9 +204,7 @@ export default function LoginModal({
               />
               <button
                 type="button"
-                onClick={() =>
-                  setShowPassword(!showPassword)
-                }
+                onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors"
               >
                 {showPassword ? (
@@ -263,65 +221,20 @@ export default function LoginModal({
             )}
           </div>
 
-          {!isLogin && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Confirm Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  placeholder="Confirm your password"
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-colors outline-none ${
-                    errors.confirmPassword
-                      ? "border-red-400"
-                      : "border-white/40 bg-white/20"
-                  }`}
-                />
-              </div>
-              {errors.confirmPassword && (
-                <p className="mt-1 text-sm text-red-500">
-                  {errors.confirmPassword}
-                </p>
-              )}
-            </div>
+          {/* Display login errors */}
+          {localError && (
+            <p className="text-center text-red-500 font-medium">
+              {localError} Try again!
+            </p>
           )}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={isLoggingIn}
             className="w-full py-3 px-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
-                {isLogin
-                  ? "Logging in..."
-                  : "Creating account..."}
-              </span>
-            ) : isLogin ? (
-              "Login"
-            ) : (
-              "Sign Up"
-            )}
+            {isLoggingIn ? "Logging in..." : "Login"}
           </button>
-
-          <p className="text-center text-sm text-slate-700">
-            {isLogin
-              ? "Don't have an account?"
-              : "Already have an account?"}{" "}
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-blue-600 font-semibold hover:text-blue-700 transition-colors"
-            >
-              {isLogin ? "Sign Up" : "Login"}
-            </button>
-          </p>
         </form>
       </div>
 

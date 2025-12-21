@@ -1,6 +1,37 @@
+"use client";
+
+import { useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useRouter } from "next/navigation";
 import Header from "@/components/shared/Header";
 
 export default function Home() {
+  const { user, isAuthenticated, isLoading } =
+    useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && user) {
+      // Redirect based on role
+      switch (user.role) {
+        case "admin":
+        case "superadmin":
+          router.push("/dashboard/admin");
+          break;
+        default:
+          router.push("/dashboard");
+      }
+    }
+  }, [isAuthenticated, isLoading, user, router]);
+
+  if (isLoading || (isAuthenticated && user)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       <Header />
