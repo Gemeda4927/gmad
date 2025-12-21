@@ -1,34 +1,64 @@
-// app/page.tsx
-"use client";
-
 import Header from "@/components/shared/Header";
-import { useState, useEffect } from "react";
 
-export default function DashboardPage() {
-  const [greeting, setGreeting] = useState("");
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) setGreeting("Good Morning");
-    else if (hour < 18)
-      setGreeting("Good Afternoon");
-    else setGreeting("Good Evening");
-  }, []);
-
+export default function Home() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       <Header />
 
-      {/* Welcome Section */}
-      <main className="p-6 max-w-4xl mx-auto">
-        <div className="bg-white p-6 rounded-2xl shadow-md border border-slate-200">
-          <h2 className="text-3xl font-extrabold text-slate-900 mb-2">
-            {greeting}, Alex!
-          </h2>
-          <p className="text-slate-600 text-sm">
-            Here's what's happening with your
-            events today
+      <main className="container mx-auto px-4 py-16">
+        <div className="text-center max-w-4xl mx-auto">
+          <h1 className="text-5xl font-bold text-slate-900 mb-6">
+            Welcome to{" "}
+            <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              GMAD
+            </span>
+          </h1>
+          <p className="text-xl text-slate-600 mb-10">
+            Your platform for amazing events and
+            experiences. Sign in to access
+            exclusive features.
           </p>
+
+          <div className="grid md:grid-cols-3 gap-8 mt-16">
+            <div className="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
+              <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-xl mb-4">
+                1
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">
+                Browse Events
+              </h3>
+              <p className="text-slate-600">
+                Discover exciting events happening
+                near you or online.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
+              <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-xl mb-4">
+                2
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">
+                Get Started
+              </h3>
+              <p className="text-slate-600">
+                Join our community and start
+                exploring amazing opportunities.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
+              <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-xl mb-4">
+                3
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">
+                Connect
+              </h3>
+              <p className="text-slate-600">
+                Meet like-minded people and build
+                meaningful connections.
+              </p>
+            </div>
+          </div>
         </div>
       </main>
     </div>
