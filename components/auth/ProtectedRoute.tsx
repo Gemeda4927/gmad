@@ -1,9 +1,13 @@
 "use client";
 
-import { ReactNode } from "react";
+import {
+  ReactNode,
+  useState,
+  useEffect,
+} from "react";
 import { useAuth } from "@/hooks/useAuth";
+import LoginModal from "@/components/model/LoginModal"; 
 import { Loader2 } from "lucide-react";
-import LoginModal from "@/components/model/LoginModal";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -16,6 +20,39 @@ export default function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { user, isAuthenticated, isLoading } =
     useAuth();
+  const [showLogin, setShowLogin] =
+    useState(false);
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setShowLogin(true); 
+    }
+
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      allowedRoles &&
+      user?.role
+    ) {
+      if (!allowedRoles.includes(user.role)) {
+        
+        switch (user.role) {
+          case "admin":
+          case "superadmin":
+            window.location.href =
+              "/dashboard/admin";
+            break;
+          default:
+            window.location.href = "/dashboard";
+        }
+      }
+    }
+  }, [
+    isAuthenticated,
+    isLoading,
+    user,
+    allowedRoles,
+  ]);
 
   if (isLoading) {
     return (
@@ -25,32 +62,13 @@ export default function ProtectedRoute({
     );
   }
 
-  // If user is not authenticated, show the login modal
-  if (!isAuthenticated) {
+  if (!isAuthenticated && showLogin) {
     return (
       <LoginModal
-        isOpen={true}
-        onClose={() => {}}
+        isOpen={showLogin}
+        onClose={() => setShowLogin(false)}
       />
     );
-  }
-
-  // If roles are restricted, check user's role
-  if (
-    allowedRoles &&
-    user?.role &&
-    !allowedRoles.includes(user.role)
-  ) {
-    // Optionally, you can redirect based on role or show a message
-    switch (user.role) {
-      case "admin":
-      case "superadmin":
-        window.location.href = "/dashboard/admin";
-        break;
-      default:
-        window.location.href = "/dashboard";
-    }
-    return null;
   }
 
   return <>{children}</>;

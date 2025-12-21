@@ -2,22 +2,29 @@
 
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useRouter } from "next/navigation";
+
+interface DashboardLayoutProps {
+  children: React.ReactNode;
+}
 
 export default function DashboardLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
-  const { user, isAuthenticated, isLoading } =
+  openLoginModal,
+}: DashboardLayoutProps) {
+  const { isAuthenticated, isLoading } =
     useAuth();
-  const router = useRouter();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push("/login");
+      if (openLoginModal) {
+        openLoginModal();
+      }
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [
+    isAuthenticated,
+    isLoading,
+    openLoginModal,
+  ]);
 
   if (isLoading) {
     return (
@@ -27,9 +34,8 @@ export default function DashboardLayout({
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
-  }
+  // If not authenticated, render nothing (modal should open)
+  if (!isAuthenticated) return null;
 
   return <>{children}</>;
 }
